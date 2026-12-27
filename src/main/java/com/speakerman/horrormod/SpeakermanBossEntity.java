@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +33,7 @@ public class SpeakermanBossEntity extends Monster {
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             this.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
     private int attackCooldown = 0;
+    private boolean playedSpawnSound = false;
 
     public SpeakermanBossEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -43,7 +45,7 @@ public class SpeakermanBossEntity extends Monster {
                 .add(Attributes.MAX_HEALTH, 350.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.28D)
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
-                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.ARMOR, 4.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9D)
                 .add(Attributes.FOLLOW_RANGE, 48.0D);
     }
@@ -61,13 +63,27 @@ public class SpeakermanBossEntity extends Monster {
     }
 
     @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean result = super.hurt(source, amount);
+        if (result && !this.level().isClientSide) {
+            this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+            this.level().playSound(null, this.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 1.5F);
+        }
+        return result;
+    }
+
+    @Override
     public void tick() {
         super.tick();
 
         if (!this.level().isClientSide) {
+            if (!this.playedSpawnSound) {
+                this.playedSpawnSound = true;
+                this.level().playSound(null, this.blockPosition(), SpeakermanHorrorMod.BOSS_SPAWN_SOUND.get(), SoundSource.HOSTILE, 4.0F, 1.0F);
+            }
+
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
 
-            // Постоянный дым от турбин и искры от ядра
             if (this.level() instanceof ServerLevel serverLevel && this.tickCount % 3 == 0) {
                 serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE,
                         this.getX(), this.getY() + 2.8, this.getZ(), 2, 1.2, 0.3, 1.2, 0.02);
@@ -93,7 +109,6 @@ public class SpeakermanBossEntity extends Monster {
         }
     }
 
-    // Атака 1: Звуковая волна из колонок (отбрасывание + Тьма + Тошнота)
     private void performSonicBoom() {
         this.level().playSound(null, this.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 3.0F, 0.6F);
         if (this.level() instanceof ServerLevel serverLevel) {
@@ -111,9 +126,8 @@ public class SpeakermanBossEntity extends Monster {
         }
     }
 
-    // Атака 2: Двойной залп из ручных пушек
     private void performCannonShot(LivingEntity target) {
-        this.level().playSound(null, this.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 2.0F, 0.7F);
+        this.level().playSound(null, this.blockPosition(), SpeakermanHorrorMod.BOSS_SHOOT_SOUND.get(), SoundSource.HOSTILE, 3.0F, 1.0F);
         for (int side = -1; side <= 1; side += 2) {
             Vec3 look = this.getLookAngle();
             Vec3 right = new Vec3(-look.z, 0, look.x).normalize().scale(side * 1.4);
