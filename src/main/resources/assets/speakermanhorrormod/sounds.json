@@ -2,7 +2,7 @@
   "boss_spawn": {
     "sounds": [
       {
-        "name": "speakermanhorrormod:spawn",
+        "name": "speakermanhorrormod:roar_of_titan_speakerman_1",
         "stream": true
       }
     ]
@@ -10,7 +10,7 @@
   "boss_shoot": {
     "sounds": [
       {
-        "name": "speakermanhorrormod:shoot",
+        "name": "speakermanhorrormod:titan_speaker_man_blaster_1",
         "stream": false
       }
     ]
